@@ -51,6 +51,20 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(objects["Deployment", "grafana"]["spec"]["replicas"], 1)
         self.assertFalse(objects["CronJob", "database-backup"]["spec"]["suspend"])
 
+    def test_recovery_script_is_mounted_for_the_single_logger(self):
+        objects = {(r["kind"], r["metadata"]["name"]): r for r in resources("active")}
+        pod = verify.pod_spec(objects["Deployment", "teslamate"])
+        logger = pod["containers"][0]
+        mount = next(m for m in logger["volumeMounts"] if m["name"] == "recovery")
+        self.assertTrue(mount["readOnly"])
+        volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
+        config = objects["ConfigMap", volume["configMap"]["name"]]
+        self.assertEqual(config["data"]["recover.exs"], (ROOT / "deploy/recover.exs").read_text())
+        command = logger["args"][0]
+        path = mount["mountPath"] + "/recover.exs"
+        self.assertLess(command.index("/entrypoint.sh"), command.index(path))
+        self.assertLess(command.index(path), command.index("exec bin/teslamate start"))
+
     def test_missing_settings_and_manifest_injection_are_rejected(self):
         for key in SETTINGS:
             with self.subTest(key=key):

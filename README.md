@@ -37,6 +37,8 @@ Compose persists PostgreSQL in `data/teslamate-db`, Grafana in `data/grafana`, M
 
 ## Backups and maintenance
 
+After a restart, the AKS logger runs TeslaMate's session calculations before collecting new data. It closes interrupted drives and charges at their last recorded sample. Readings missed during downtime remain missing. The logger leaves ambiguous sessions and charges with a recorded cost open and logs a warning for review. Recovery runs only in normal logging mode and relies on the single-replica Recreate deployment.
+
 Create a logical backup with mode 600, archive verification, and a SHA-256 checksum:
 
 ```sh
@@ -57,6 +59,7 @@ scripts/check.sh
 # With access to the Docker daemon; uses isolated temporary containers:
 scripts/smoke-gateway.sh
 scripts/smoke-services.sh
+scripts/smoke-recovery.sh
 ```
 
 Pull requests run the checks and build both custom containers. Production rollout verifies every workload image digest, private DNS, trusted HTTPS, the source commit endpoint, TeslaMate, and Grafana health. Operator access can be checked independently with the workflow's `verify_access_only` input.

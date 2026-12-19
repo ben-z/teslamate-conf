@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render non-secret deployment settings. Runtime secrets stay in Key Vault."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -25,6 +26,7 @@ def render(settings):
         if not re.fullmatch(pattern, settings.get(name, "")):
             raise ValueError(f"Missing or invalid {name}")
     replacements = {f"__{name}__": settings[name] for name in PATTERNS}
+    replacements["__RECOVER_SESSIONS__"] = json.dumps((ROOT / "recover.exs").read_text())
     active = settings["TESLAMATE_MODE"] == "active"
     replacements["__LOGGER_REPLICAS__"] = "1" if active else "0"
     replacements["__BACKUP_SUSPEND__"] = "false" if active else "true"

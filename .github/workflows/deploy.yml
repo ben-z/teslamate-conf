@@ -39,6 +39,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install -r requirements-dev.txt
       - run: ./scripts/check.sh
+      - name: Check interrupted session recovery
+        run: ./scripts/smoke-recovery.sh
       - name: Build and exercise gateway
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -104,10 +106,8 @@ jobs:
             source_sha="$ROLLBACK_SHA"
             rollback=true
           fi
-          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
-          echo "rollback=$rollback" >> "$GITHUB_OUTPUT"
-          echo "gateway=$ROLLBACK_GATEWAY" >> "$GITHUB_OUTPUT"
-          echo "backup=$ROLLBACK_BACKUP" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "sha=$source_sha" "rollback=$rollback" \
+            "gateway=$ROLLBACK_GATEWAY" "backup=$ROLLBACK_BACKUP" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare

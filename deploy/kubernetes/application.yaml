@@ -377,6 +377,14 @@ spec:
             volumeAttributes:
               secretProviderClass: teslamate
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: session-recovery
+  namespace: teslamate
+data:
+  recover.exs: __RECOVER_SESSIONS__
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -433,7 +441,10 @@ spec:
               export DATABASE_USER="$(cat /mnt/secrets-store/database-user)"
               export DATABASE_PASS="$(cat /mnt/secrets-store/database-password)"
               export MQTT_PASSWORD="$(cat /mnt/secrets-store/mqtt-password)"
-              exec /entrypoint.sh bin/teslamate start
+              exec /entrypoint.sh /bin/dash -ec '
+                bin/teslamate eval "Code.eval_file(\"/etc/teslamate/recover.exs\")"
+                exec bin/teslamate start
+              '
           env:
             - name: DATABASE_NAME
               value: teslamate
@@ -480,12 +491,18 @@ spec:
             periodSeconds: 30
             failureThreshold: 5
           volumeMounts:
+            - name: recovery
+              mountPath: /etc/teslamate
+              readOnly: true
             - name: import
               mountPath: /opt/app/import
             - name: secrets
               mountPath: /mnt/secrets-store
               readOnly: true
       volumes:
+        - name: recovery
+          configMap:
+            name: session-recovery
         - name: import
           persistentVolumeClaim:
             claimName: import
